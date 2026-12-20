@@ -210,7 +210,7 @@ export default function PayClient({ id }: { id: string }) {
           action={
             <div className="mt-6 flex justify-center">
               <a href="/app/" className="haldi inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-extrabold text-[#22152e]">
-                <Smartphone size={16} /> Open QR Menu App
+                <Smartphone size={16} /> Open ScanPlate App
               </a>
             </div>
           }
@@ -498,7 +498,7 @@ export default function PayClient({ id }: { id: string }) {
   );
 }
 
-function Shell({ children, brand = 'QR Menu Pro' }: { children: React.ReactNode; brand?: string }) {
+function Shell({ children, brand = 'ScanPlate' }: { children: React.ReactNode; brand?: string }) {
   return (
     <div className="relative min-h-dvh overflow-hidden" style={{ background: 'radial-gradient(80% 60% at 80% 0%, #4a2b66 0%, transparent 60%), radial-gradient(60% 50% at 0% 100%, #3a2410 0%, transparent 60%), #180d24' }}>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 text-white">

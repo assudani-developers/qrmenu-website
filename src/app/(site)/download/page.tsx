@@ -3,7 +3,7 @@ import { Smartphone, Globe, Share, SquarePlus, BellRing, ArrowRight } from 'luci
 import { PLAY_STORE_URL } from '@/lib/api';
 import OpenOnPhone from '@/components/OpenOnPhone';
 
-export const metadata = { title: 'Get the app', description: 'Use QR Menu Pro on Android, iPhone, iPad or any laptop browser. Install it on your iPhone home screen in two taps.', alternates: { canonical: '/download' } };
+export const metadata = { title: 'Get the app', description: 'Use ScanPlate on Android, iPhone, iPad or any laptop browser. Install it on your iPhone home screen in two taps.', alternates: { canonical: '/download' } };
 
 const iphone = [
   [Globe, 'Open the app in Safari', 'Tap “Open the app” on your iPhone.'],

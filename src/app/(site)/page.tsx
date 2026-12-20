@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Camera, QrCode, Sparkles, ConciergeBell, ChefHat, Star, ImagePlus, BellRing, Printer, ArrowRight } from 'lucide-react';
-import Plans from '@/components/Plans';
 import HeroPhone from '@/components/HeroPhone';
 import { fetchCatalog } from '@/lib/api';
 import { SITE } from '@/lib/site';
@@ -28,14 +27,14 @@ export default async function Home() {
   const c = await fetchCatalog();
   const nTpl = say(c?.templates?.length || 0), nQr = say(c?.qrThemes?.length || 0);
   const steps = stepsFor(c ? nTpl : 'Ready-made', nQr), features = featuresFor(nTpl, c ? nQr : 'Ready-made');
-  const trial = c && c.trialEnabled !== false && c.trialDays > 0 ? `${c.trialDays} days free on every plan. No card needed.` : 'No card needed. Pay by UPI when you are ready.';
+  const trial = '100% free. Every feature included. No card needed.';
   // structured data for Google: the product, its plans (live prices) and who makes it
   const ld = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'Organization', name: 'QR Menu Pro', url: SITE, logo: `${SITE}/icon.png?v=1`, brand: ['Assudani Developers', 'Bishnoi Digitals'] },
+      { '@type': 'Organization', name: 'ScanPlate', url: SITE, logo: `${SITE}/icon.png?v=1`, brand: ['Assudani Developers', 'Bishnoi Digitals'] },
       {
-        '@type': 'SoftwareApplication', name: 'QR Menu Pro', applicationCategory: 'BusinessApplication', operatingSystem: 'Android, iOS, Web', url: SITE,
+        '@type': 'SoftwareApplication', name: 'ScanPlate', applicationCategory: 'BusinessApplication', operatingSystem: 'Android, iOS, Web', url: SITE,
         description: 'Digital QR menu, table ordering and live kitchen screen for restaurants.',
         offers: (c?.plans || []).map((p) => ({ '@type': 'Offer', name: p.name, price: p.price, priceCurrency: 'INR', url: `${SITE}/pricing` })),
       },
@@ -53,7 +52,7 @@ export default async function Home() {
             <p className="mt-6 max-w-xl text-lg text-muted">Snap your paper menu, pick a design and print one QR. Guests see a menu that feels like an app, and you change prices from your phone whenever you like.</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href="/download" className="haldi inline-flex items-center gap-2 rounded-2xl px-8 py-4 font-extrabold shadow-[0_16px_34px_-12px_rgba(245,181,10,.8)] transition-transform hover:-translate-y-0.5">Get the app<ArrowRight size={18} /></Link>
-              <Link href="/pricing" className="rounded-2xl bg-white px-8 py-4 font-extrabold shadow-sm">See plans</Link>
+              <Link href="/pricing" className="rounded-2xl bg-white px-8 py-4 font-extrabold shadow-sm">Why it’s free</Link>
             </div>
           </div>
           <HeroPhone />
@@ -111,9 +110,9 @@ export default async function Home() {
       </section>
 
       <section id="pricing" className="mx-auto max-w-6xl px-5 py-14">
-        <h2 className="text-center font-display text-4xl font-extrabold sm:text-5xl">Simple monthly plans</h2>
-        <p className="mb-14 mt-3 text-center text-muted">Unlimited dishes and unlimited scans on every plan. Pay by UPI when you are ready.</p>
-        <Plans />
+        <h2 className="text-center font-display text-4xl font-extrabold sm:text-5xl">Free. Every feature.</h2>
+        <p className="mb-8 mt-3 text-center text-muted">Unlimited dishes, unlimited scans, table ordering, kitchen screen and reports. No card, no payment.</p>
+        <div className="text-center"><Link href="/download" className="haldi inline-block rounded-2xl px-8 py-3.5 font-extrabold">Get ScanPlate free</Link></div>
       </section>
     </main>
   );

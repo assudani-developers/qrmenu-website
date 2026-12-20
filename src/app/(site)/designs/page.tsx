@@ -9,7 +9,7 @@ import Reveal from '@/components/Reveal';
 
 export const metadata: Metadata = {
   title: 'Menu & QR designs',
-  description: 'Every ready-made QR menu design and printable QR card design in QR Menu Pro: classic, café, street food, fine dining, neon bar and more.',
+  description: 'Every ready-made QR menu design and printable QR card design in ScanPlate: classic, café, street food, fine dining, neon bar and more.',
   alternates: { canonical: '/designs' },
 };
 

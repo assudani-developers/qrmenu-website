@@ -1,6 +1,6 @@
-# QR Menu Pro - Official Marketing Website
+# ScanPlate - Official Marketing Website
 
-High-conversion, ultra-lightweight marketing website for QR Menu Pro.
+High-conversion, ultra-lightweight marketing website for ScanPlate.
 
 ## Vercel Free (Hobby) Plan Optimizations
 - **100% Static Generation (SSG)**: All routes prerender as static HTML at build time, served directly from Vercel's global Edge CDN with 0 serverless function executions.

@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'QR Menu Pro: your menu on every table, in a minute';
+export const alt = 'ScanPlate: your menu on every table, in a minute';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -12,7 +12,7 @@ export default function OG() {
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 34, fontWeight: 800 }}>
             <div style={{ width: 64, height: 64, borderRadius: 18, background: 'linear-gradient(135deg,#F5DA97,#DDA544)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#22152E', fontSize: 38, fontWeight: 900 }}>Q</div>
-            QR Menu Pro
+            ScanPlate
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1.02, letterSpacing: -2, maxWidth: 760 }}>Your menu, on every table, in a minute.</div>

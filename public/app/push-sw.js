@@ -5,8 +5,8 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (e) => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'QR Menu', body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'QR Menu', {
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'ScanPlate', body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'ScanPlate', {
     body: d.body || '', tag: d.tag, renotify: !!d.tag, icon: 'icons/Icon-192.png', badge: 'icons/Icon-192.png',
     data: { url: d.url || './' }, requireInteraction: /order/i.test(d.title || ''),
   }));

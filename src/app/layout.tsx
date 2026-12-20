@@ -13,13 +13,13 @@ const cormorant = Cormorant_Garamond({ subsets: ['latin'], weight: ['500', '600'
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#22152E' };
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: 'QR Menu Pro: digital QR menu, table ordering & kitchen screen for restaurants', template: '%s · QR Menu Pro' },
-  description: 'Photograph your paper menu and go live in a minute. Beautiful QR menus in 10 ready-made designs, table ordering, waiter calls and a live kitchen screen for Indian restaurants, cafés and dhabas. Free trial, pay by UPI.',
-  applicationName: 'QR Menu Pro',
+  title: { default: 'ScanPlate: digital QR menu, table ordering & kitchen screen for restaurants', template: '%s · ScanPlate' },
+  description: 'Photograph your paper menu and go live in a minute. Beautiful QR menus in 10 ready-made designs, table ordering, waiter calls and a live kitchen screen for Indian restaurants, cafés and dhabas. Free for every restaurant.',
+  applicationName: 'ScanPlate',
   keywords: ['QR menu', 'digital menu', 'QR code menu for restaurant', 'restaurant QR ordering', 'contactless menu India', 'table ordering app', 'KOT kitchen screen', 'menu card QR', 'cafe QR menu', 'restaurant menu app'],
   alternates: { canonical: '/' },
-  openGraph: { type: 'website', siteName: 'QR Menu Pro', locale: 'en_IN', url: SITE, title: 'QR Menu Pro: your menu on every table, in a minute', description: 'Snap your paper menu, pick a design, print one QR. Table ordering and a live kitchen screen included.' },
-  twitter: { card: 'summary_large_image', title: 'QR Menu Pro', description: 'Digital QR menus, table ordering and a live kitchen screen for restaurants.' },
+  openGraph: { type: 'website', siteName: 'ScanPlate', locale: 'en_IN', url: SITE, title: 'ScanPlate: your menu on every table, in a minute', description: 'Snap your paper menu, pick a design, print one QR. Table ordering and a live kitchen screen included.' },
+  twitter: { card: 'summary_large_image', title: 'ScanPlate', description: 'Digital QR menus, table ordering and a live kitchen screen for restaurants.' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   formatDetection: { telephone: false },
   category: 'business',
