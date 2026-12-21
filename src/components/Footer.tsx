@@ -11,7 +11,7 @@ export default function Footer() {
           <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refund">Refunds</Link><Link href="/delete-account">Delete account</Link>
         </nav>
         <div className="text-left sm:text-right">
-          <p className="text-xs font-semibold text-ink">Powered by <span className="font-bold text-gold">Assudani Developers</span> &amp; <span className="font-bold text-gold">Bishnoi Digitals</span></p>
+          <p className="text-xs font-semibold text-ink">Powered by <span className="font-bold text-gold">Assudani Developers</span></p>
           <p className="mt-0.5 text-[11px] text-muted">© {new Date().getFullYear()} ScanPlate</p>
         </div>
       </div>

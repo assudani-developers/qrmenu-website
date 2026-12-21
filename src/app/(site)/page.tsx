@@ -32,7 +32,7 @@ export default async function Home() {
   const ld = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'Organization', name: 'ScanPlate', url: SITE, logo: `${SITE}/icon.png?v=1`, brand: ['Assudani Developers', 'Bishnoi Digitals'] },
+      { '@type': 'Organization', name: 'ScanPlate', url: SITE, logo: `${SITE}/icon.png?v=1`, brand: 'Assudani Developers' },
       {
         '@type': 'SoftwareApplication', name: 'ScanPlate', applicationCategory: 'BusinessApplication', operatingSystem: 'Android, iOS, Web', url: SITE,
         description: 'Digital QR menu, table ordering and live kitchen screen for restaurants.',
