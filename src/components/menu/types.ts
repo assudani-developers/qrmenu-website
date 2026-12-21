@@ -8,6 +8,7 @@ export type Dish = {
 export type Template = {
   id: string; name: string; primary: string; accent: string; background: string; surface: string; text: string; muted: string;
   font: 'serif' | 'sans' | 'rounded' | 'display' | 'elegant'; radius: number; layout: 'list' | 'grid' | 'cards'; header: 'hero' | 'centered' | 'band'; dark: boolean;
+  look?: string; // premium designs: 'rajwada' | 'poster' | 'gulabi' | 'mogra' (see Looks.tsx)
 };
 export type Social = { instagram?: string; facebook?: string; whatsapp?: string; website?: string; maps?: string };
 export type Store = { open: boolean; prepMinutes: number; wifiName: string; wifiPassword: string };
@@ -16,7 +17,8 @@ export type MenuData = {
     id: string; slug: string; shortId: string; name: string; tagline: string; city?: string; phone?: string; cuisine?: string; address?: string;
     openingHours?: string; about?: string; fssai?: string; social?: Social; store?: Store; live: boolean; status: string; googleReviewUrl?: string;
     tables?: string[]; taxPercent?: number; template: Template; brand: { name: string; url: string };
-    theme: { logoUrl?: string; coverUrl?: string; announcement?: string; welcome?: string; showVegToggle?: boolean; showSearch?: boolean };
+    theme: { logoUrl?: string; coverUrl?: string; announcement?: string; welcome?: string; showVegToggle?: boolean; showSearch?: boolean;
+      headerLook?: string; cardLook?: string; logoSize?: string; brandColor?: string };
   };
   categories: string[];
   sections?: { name: string; open: boolean; window: { from: string; to: string } | null }[];
@@ -28,6 +30,7 @@ export type CartLine = { key: string; dish: Dish; variant?: Variant; addons: Add
 export const unitPrice = (d: Dish, v?: Variant, a: Addon[] = []) => (v ? v.price : d.offerPrice || d.price) + a.reduce((n, x) => n + x.price, 0);
 export const photos = (d: Dish) => (d.images && d.images.length ? d.images : d.imageUrl ? [d.imageUrl] : []);
 export const FONT: Record<string, string> = {
+  royal: 'var(--font-rozha), Georgia, serif',
   serif: 'var(--font-fraunces), Georgia, serif',
   sans: 'var(--font-jakarta), system-ui, sans-serif',
   rounded: 'var(--font-nunito), system-ui, sans-serif',

@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
 import { io } from 'socket.io-client';
-import { Search, X, MapPin, Clock, Phone, Wifi, AtSign, Share2, MessageCircle, Globe, Navigation, BellRing, CalendarDays, ShoppingBag, ChevronRight, Megaphone, Star, Copy, Check, Receipt } from 'lucide-react';
+import { Search, X, MapPin, Clock, Phone, Wifi, AtSign, Share2, MessageCircle, Globe, Navigation, BellRing, CalendarDays, ShoppingBag, ChevronRight, Star, Copy, Check, Receipt } from 'lucide-react';
 import { API } from '@/lib/api';
 import Sheet from './Sheet';
 import { Book, CallStaff, Checkout, DishSheet, PastOrdersSheet, Rate, Tracker, VegMark, useOrder } from './Sheets';
+import { Announcement, LookCard, LookHeader, OfferCard, PhoneText, isLook, isOfferSection } from './Looks';
 import { Addon, BADGE, CartLine, Dish, FONT, MenuData, Variant, alpha, inr, lum, onColor, photos } from './types';
 
 type Modal = null | 'dish' | 'cart' | 'track' | 'call' | 'book' | 'rate' | 'past';
@@ -73,6 +74,12 @@ export default function MenuClient({ code }: { code: string }) {
     return () => obs.disconnect();
   }, [sections]);
 
+  // keep the current section's tab in view while the guest scrolls
+  useEffect(() => {
+    const nav = document.getElementById('cat-tabs'), tab = nav?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (nav && tab) nav.scrollTo({ left: tab.offsetLeft - 16, behavior: 'smooth' });
+  }, [active]);
+
   const close = useCallback(() => setModal(null), []);
   const add = (d: Dish, v?: Variant, a: Addon[] = [], n = 1) => {
     const key = d.id + (v?.id || '') + a.map((x) => x.id).sort().join('+');
@@ -89,12 +96,17 @@ export default function MenuClient({ code }: { code: string }) {
   const r = data.restaurant;
   if (!r.live) return <Notice title={r.name} body="This menu is resting for a moment. Please ask the staff for a printed menu." />;
 
-  const T = r.template;
+  const look = isLook(r.template.look) ? r.template.look! : '';
+  // the owner may change the colour, logo pattern and dish style of a premium light design
+  const T = look && r.theme.brandColor ? { ...r.template, primary: r.theme.brandColor } : r.template;
+  const headLook = isLook(r.theme.headerLook) ? r.theme.headerLook! : look;
+  const cardLook = isLook(r.theme.cardLook) ? r.theme.cardLook! : look;
+  const headFont = look === 'rajwada' ? FONT.royal : FONT[T.font] || FONT.sans;
   const dark = T.dark || lum(T.background) < 0.45;
   const vars = {
     '--p': T.primary, '--onp': onColor(T.primary), '--ps': alpha(T.primary, dark ? 0.2 : 0.12), '--a': T.accent, '--bg': T.background, '--sf': T.surface,
     '--tx': T.text, '--mu': T.muted, '--line': dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)', '--soft': dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.04)',
-    '--r': `${T.radius}px`, '--hf': FONT[T.font] || FONT.sans, '--bf': T.font === 'elegant' || T.font === 'serif' ? FONT.sans : FONT[T.font] || FONT.sans,
+    '--r': `${T.radius}px`, '--hf': headFont, '--bf': T.font === 'elegant' || T.font === 'serif' ? FONT.sans : FONT[T.font] || FONT.sans,
   } as React.CSSProperties;
   const ordering = !!data.features.ordering;
   const st = r.store || { open: true, prepMinutes: 0, wifiName: '', wifiPassword: '' };
@@ -104,16 +116,16 @@ export default function MenuClient({ code }: { code: string }) {
   const qtyOf = (d: Dish) => cart.filter((l) => l.dish.id === d.id).reduce((n, l) => n + l.qty, 0);
   const openDish = (d: Dish) => { setDish(d); setModal('dish'); };
   const quickAdd = (d: Dish) => (d.variants?.length || d.addons?.length ? openDish(d) : add(d));
+  const addFor = (d: Dish, open = sections.find((s) => s.name === d.category)?.open !== false) => (canOrder && open ? <AddControl d={d} qty={qtyOf(d)} onAdd={() => quickAdd(d)} onRemove={() => decDish(d)} /> : null);
+  const deals = data.items.filter((d) => d.offerPrice && !d.variants?.length && d.isAvailable && !isOfferSection(d.category) && (!veg || d.isVeg));
   const jump = (c: string) => { const el = document.getElementById('cat-' + c); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 128, behavior: 'smooth' }); };
 
   return (
-    <div style={{ ...vars, background: 'var(--bg)', color: 'var(--tx)', fontFamily: 'var(--bf)' }} className="min-h-dvh pb-32">
-      <Header data={data} table={table} />
+    <div style={{ ...vars, background: 'var(--bg)', color: 'var(--tx)', fontFamily: 'var(--bf)', fontVariantNumeric: 'lining-nums' }} className="min-h-dvh pb-32">
+      {look ? <LookHeader data={data} T={T} table={table} look={headLook} /> : <Header data={data} table={table} />}
 
       {r.theme.announcement && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="overflow-hidden" style={{ background: 'var(--p)', color: 'var(--onp)' }}>
-          <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-3 text-sm font-bold"><Megaphone size={17} className="shrink-0" /><span>{r.theme.announcement}</span></div>
-        </motion.div>
+        <Announcement text={r.theme.announcement} />
       )}
 
       {/* sticky search + categories */}
@@ -134,11 +146,11 @@ export default function MenuClient({ code }: { code: string }) {
             )}
           </div>
           <LayoutGroup>
-            <nav className="no-scrollbar -mx-4 mt-2 flex gap-1 overflow-x-auto px-4 pb-2" aria-label="Menu sections">
+            <nav id="cat-tabs" className="no-scrollbar relative -mx-4 mt-2 flex gap-1 overflow-x-auto px-4 pb-2" aria-label="Menu sections">
               {sections.map((s) => {
                 const on = active === s.name;
                 return (
-                  <button key={s.name} onClick={() => jump(s.name)} className="relative shrink-0 rounded-full px-4 py-2 text-sm font-extrabold transition-colors" style={{ color: on ? 'var(--onp)' : 'var(--mu)' }}>
+                  <button key={s.name} aria-current={on} onClick={() => jump(s.name)} className="relative shrink-0 rounded-full px-4 py-2 text-sm font-extrabold transition-colors" style={{ color: on ? 'var(--onp)' : 'var(--mu)' }}>
                     {on && <motion.span layoutId="cat-pill" className="absolute inset-0 rounded-full" style={{ background: 'var(--p)' }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                     <span className="relative">{s.name}</span>
                   </button>
@@ -157,14 +169,26 @@ export default function MenuClient({ code }: { code: string }) {
             <p className="mt-1 text-sm" style={{ color: 'var(--mu)' }}>Try another word{veg ? ' or turn off Veg only' : ''}.</p>
           </div>
         )}
+        {deals.length > 0 && !q && (
+          <section aria-label="Offers" className="pt-8">
+            <h2 className="mb-4 text-[28px] font-bold leading-none" style={{ fontFamily: 'var(--hf)' }}>Offers</h2>
+            <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+              {deals.map((d) => <OfferCard key={d.id} d={d} onOpen={() => openDish(d)} add={addFor(d)} className="w-[78%] max-w-[320px] shrink-0 snap-center" />)}
+            </div>
+          </section>
+        )}
         {sections.map((s) => (
           <section key={s.name} id={'cat-' + s.name} data-cat={s.name} className="scroll-mt-32 pt-8">
             <motion.div initial={{ opacity: 0, x: -12 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease }} className="mb-4 flex items-baseline justify-between gap-3">
               <h2 className="text-[28px] font-bold leading-none" style={{ fontFamily: 'var(--hf)' }}>{s.name}</h2>
               <span className="text-sm font-bold" style={{ color: 'var(--mu)' }}>{s.window && !s.open ? `Served ${s.window.from}–${s.window.to}` : `${s.items.length} dish${s.items.length > 1 ? 'es' : ''}`}</span>
             </motion.div>
-            <div className={T.layout === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : T.layout === 'cards' ? 'grid gap-4 sm:grid-cols-2' : 'space-y-3'}>
-              {s.items.map((d, i) => (
+            <div className={isOfferSection(s.name) ? 'grid gap-4 sm:grid-cols-2' : look && cardLook === 'mogra' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : look && cardLook === 'gulabi' ? 'rounded-[var(--r)] bg-[var(--sf)] px-4' : look ? 'grid gap-3 sm:grid-cols-2' : T.layout === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : T.layout === 'cards' ? 'grid gap-4 sm:grid-cols-2' : 'space-y-3'}>
+              {s.items.map((d, i) => isOfferSection(s.name) ? (
+                <OfferCard key={d.id} d={d} onOpen={() => openDish(d)} add={addFor(d, s.open)} />
+              ) : look ? (
+                <LookCard key={cardLook + d.id} d={d} i={i} look={cardLook} onOpen={() => openDish(d)} add={addFor(d, s.open)} />
+              ) : (
                 <DishCard key={d.id} d={d} i={i} layout={T.layout} qty={qtyOf(d)} canOrder={canOrder && s.open} onOpen={() => openDish(d)} onAdd={() => quickAdd(d)} onRemove={() => decDish(d)} />
               ))}
             </div>
@@ -339,13 +363,9 @@ function Header({ data, table }: { data: MenuData; table: string }) {
 }
 const dim = (hex: string) => { const n = parseInt(hex.slice(1), 16); const f = (x: number) => Math.max(0, Math.round(x * 0.55)).toString(16).padStart(2, '0'); return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`; };
 
-function DishCard({ d, i, layout, qty, canOrder, onOpen, onAdd, onRemove }: { d: Dish; i: number; layout: string; qty: number; canOrder: boolean; onOpen: () => void; onAdd: () => void; onRemove: () => void }) {
-  const pics = photos(d);
-  const img = pics[0];
-  const stacked = layout !== 'list';
-  const price = d.variants?.length ? Math.min(...d.variants.map((v) => v.price)) : d.offerPrice || d.price;
-  const tags = (d.tags || []).filter((t) => BADGE[t]);
-  const Add = canOrder && d.isAvailable ? (
+/** ADD button that turns into a − n + stepper once the dish is in the order. */
+function AddControl({ d, qty, onAdd, onRemove }: { d: Dish; qty: number; onAdd: () => void; onRemove: () => void }) {
+  return (
     <div className="relative" onClick={(e) => e.stopPropagation()}>
       <AnimatePresence mode="popLayout" initial={false}>
         {qty ? (
@@ -362,7 +382,16 @@ function DishCard({ d, i, layout, qty, canOrder, onOpen, onAdd, onRemove }: { d:
         )}
       </AnimatePresence>
     </div>
-  ) : null;
+  );
+}
+
+function DishCard({ d, i, layout, qty, canOrder, onOpen, onAdd, onRemove }: { d: Dish; i: number; layout: string; qty: number; canOrder: boolean; onOpen: () => void; onAdd: () => void; onRemove: () => void }) {
+  const pics = photos(d);
+  const img = pics[0];
+  const stacked = layout !== 'list';
+  const price = d.variants?.length ? Math.min(...d.variants.map((v) => v.price)) : d.offerPrice || d.price;
+  const tags = (d.tags || []).filter((t) => BADGE[t]);
+  const Add = canOrder && d.isAvailable ? <AddControl d={d} qty={qty} onAdd={onAdd} onRemove={onRemove} /> : null;
 
   return (
     <motion.article
@@ -438,7 +467,7 @@ function Info({ data, table, onCall, onBook, onRate }: { data: MenuData; table: 
       )}
       {(r.about || r.address) && (
         <div className="rounded-[var(--r)] p-5 text-sm leading-relaxed" style={{ background: 'var(--sf)', border: '1px solid var(--line)' }}>
-          {r.about && <p>{r.about}</p>}
+          {r.about && <p className="whitespace-pre-line"><PhoneText text={r.about} /></p>}
           {r.address && <p className="mt-2 flex gap-2" style={{ color: 'var(--mu)' }}><MapPin size={16} className="mt-0.5 shrink-0" />{r.address}</p>}
           {r.fssai && <p className="mt-2 text-xs" style={{ color: 'var(--mu)' }}>FSSAI Lic. {r.fssai}</p>}
         </div>
