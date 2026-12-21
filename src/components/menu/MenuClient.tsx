@@ -183,7 +183,7 @@ export default function MenuClient({ code }: { code: string }) {
               <h2 className="text-[28px] font-bold leading-none" style={{ fontFamily: 'var(--hf)' }}>{s.name}</h2>
               <span className="text-sm font-bold" style={{ color: 'var(--mu)' }}>{s.window && !s.open ? `Served ${s.window.from}–${s.window.to}` : `${s.items.length} dish${s.items.length > 1 ? 'es' : ''}`}</span>
             </motion.div>
-            <div className={isOfferSection(s.name) ? 'grid gap-4 sm:grid-cols-2' : look && cardLook === 'mogra' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : look && cardLook === 'gulabi' ? 'rounded-[var(--r)] bg-[var(--sf)] px-4' : look ? 'grid gap-3 sm:grid-cols-2' : T.layout === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : T.layout === 'cards' ? 'grid gap-4 sm:grid-cols-2' : 'space-y-3'}>
+            <div className={isOfferSection(s.name) ? 'grid gap-4 sm:grid-cols-2' : look && (cardLook === 'mogra' || cardLook === 'mint') ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : look && cardLook === 'gulabi' ? 'rounded-[var(--r)] bg-[var(--sf)] px-4' : look ? 'grid gap-3 sm:grid-cols-2' : T.layout === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : T.layout === 'cards' ? 'grid gap-4 sm:grid-cols-2' : 'space-y-3'}>
               {s.items.map((d, i) => isOfferSection(s.name) ? (
                 <OfferCard key={d.id} d={d} onOpen={() => openDish(d)} add={addFor(d, s.open)} />
               ) : look ? (

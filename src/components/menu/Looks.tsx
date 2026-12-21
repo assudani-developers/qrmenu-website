@@ -6,7 +6,8 @@ import { VegMark } from './Sheets';
 import { BADGE, Dish, MenuData, Template, inr, onColor, photos } from './types';
 
 /** Premium light designs. The colours come from the design itself; `look` decides the header, photo shape and dish row. */
-export const isLook = (x?: string) => x === 'rajwada' || x === 'poster' || x === 'gulabi' || x === 'mogra';
+export const isLook = (x?: string) =>
+  x === 'rajwada' || x === 'poster' || x === 'gulabi' || x === 'mogra' || x === 'kulhad' || x === 'sagar' || x === 'kesar' || x === 'mint';
 const ease = [0.2, 0.8, 0.2, 1] as const;
 
 /** Combo, offer and deal sections are shown as big offer cards in every design. */
@@ -137,6 +138,54 @@ export function LookCard({ d, look, add, onOpen, i }: { d: Dish; look: string; a
       </motion.article>
     );
   }
+  if (look === 'kulhad') {
+    return (
+      <motion.article {...base} className="flex cursor-pointer gap-3.5 p-3" style={{ background: 'var(--sf)', borderRadius: 'var(--r)', border: '1px solid rgba(166,66,31,.22)', opacity: d.isAvailable ? 1 : 0.55 }}>
+        {img && <img src={img} alt={d.name} loading="lazy" className="h-[104px] w-[92px] shrink-0 rounded-[12px] object-cover" />}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {name('text-[18px]')}<Tags d={d} />{desc}
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2.5">
+            {sized ? <Sizes d={d} /> : <span className="rounded-lg px-2.5 py-0.5 font-extrabold" style={{ background: 'var(--ps)', color: 'var(--p)' }}><Price d={d} /></span>}
+            {act}
+          </div>
+        </div>
+      </motion.article>
+    );
+  }
+  if (look === 'sagar') {
+    return (
+      <motion.article {...base} className="flex min-h-[118px] cursor-pointer overflow-hidden" style={{ background: 'var(--sf)', borderRadius: 'var(--r)', borderLeft: '4px solid var(--p)', borderTop: '1px solid var(--line)', borderRight: '1px solid var(--line)', borderBottom: '1px solid var(--line)', opacity: d.isAvailable ? 1 : 0.55 }}>
+        <div className="flex min-w-0 flex-1 flex-col p-3.5">
+          {name('text-[17.5px]')}<Tags d={d} />{desc}
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2.5">{sized ? <Sizes d={d} /> : <Price d={d} big />}{act}</div>
+        </div>
+        {img && <img src={img} alt={d.name} loading="lazy" className="w-[32%] max-w-[160px] shrink-0 object-cover" />}
+      </motion.article>
+    );
+  }
+  if (look === 'kesar') {
+    return (
+      <motion.article {...base} className="flex cursor-pointer items-center gap-3.5 p-3.5" style={{ background: 'var(--sf)', borderRadius: 'var(--r)', border: '1px solid var(--a)', opacity: d.isAvailable ? 1 : 0.55 }}>
+        {img && <img src={img} alt={d.name} loading="lazy" className="size-[84px] shrink-0 rounded-[12px] object-cover" />}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {name('text-[21px]')}<Tags d={d} />{desc}
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">{sized ? <Sizes d={d} /> : <span className="font-extrabold" style={{ color: 'var(--p)' }}><Price d={d} big /></span>}{act}</div>
+        </div>
+      </motion.article>
+    );
+  }
+  if (look === 'mint') {
+    return (
+      <motion.article {...base} className="flex cursor-pointer flex-col overflow-hidden" style={{ background: 'var(--sf)', borderRadius: 'var(--r)', border: '1px solid var(--line)', opacity: d.isAvailable ? 1 : 0.55 }}>
+        {img && <img src={img} alt={d.name} loading="lazy" className="aspect-[4/3] w-full object-cover" />}
+        <div className="flex flex-1 flex-col p-3">
+          {name('text-[15.5px]')}<Tags d={d} />
+          {d.description && <p className="mt-1 line-clamp-2 text-[12px] leading-snug" style={{ color: 'var(--mu)' }}>{d.description}</p>}
+          <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">{sized ? <span className="text-[12.5px] font-bold">{d.variants!.map((v) => inr(v.price)).join(' / ')}</span> : <Price d={d} />}{d.isAvailable ? add : act}</div>
+        </div>
+      </motion.article>
+    );
+  }
   // rajwada: photos sit in a palace-window arch
   return (
     <motion.article {...base} className="flex cursor-pointer gap-4 p-3.5" style={{ background: 'var(--sf)', borderRadius: 'var(--r)', border: `1px solid var(--a)`, opacity: d.isAvailable ? 1 : 0.55 }}>
@@ -229,6 +278,91 @@ export function LookHeader({ data, T, table, look }: { data: MenuData; T: Templa
           {title('mt-4 text-[42px] font-extrabold leading-none tracking-[-0.02em] sm:text-6xl')}
           {tagline && <p className="mx-auto mt-2.5 max-w-[34ch] text-balance text-[15.5px]" style={{ color: 'var(--mu)' }}>{tagline}</p>}
           {facts(true)}
+        </div>
+      </header>
+    );
+  }
+  if (look === 'kulhad') {
+    const pics = headerPhotos(data, 1);
+    return (
+      <header className="mx-auto max-w-3xl px-5 pb-4 pt-8">
+        <div className="flex items-center gap-5 sm:gap-8">
+          <div className="min-w-0 flex-1">
+            <div className="mb-3 h-1 w-10 rounded-full" style={{ background: T.primary }} />
+            {title('text-[40px] font-extrabold leading-[.98] sm:text-6xl')}
+            {tagline && <p className="mt-2.5 text-[15px]" style={{ color: 'var(--mu)' }}>{tagline}</p>}
+            {facts(false)}
+          </div>
+          <div className="relative shrink-0">
+            {pics[0] ? (
+              <img src={pics[0]} alt="" className="h-[190px] w-[132px] object-cover sm:h-[240px] sm:w-[180px]" style={{ borderRadius: '999px 999px 18px 18px' }} />
+            ) : (
+              <div className="h-[190px] w-[132px] sm:h-[240px] sm:w-[180px]" style={{ background: T.accent, opacity: 0.25, borderRadius: '999px 999px 18px 18px' }} />
+            )}
+            <div className="absolute -left-6 bottom-3"><Logo size={76} ring={T.accent} /></div>
+          </div>
+        </div>
+      </header>
+    );
+  }
+  if (look === 'sagar') {
+    const pics = headerPhotos(data, 1);
+    const wave = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 40 C300 120 750 -20 1200 60 L1200 120 L0 120 Z" fill="${T.background}"/></svg>`)}")`;
+    return (
+      <header className="text-center">
+        <div className="relative h-[168px] overflow-hidden sm:h-[220px]" style={{ background: `linear-gradient(135deg, ${T.primary}, ${T.primary}CC)` }}>
+          {pics[0] && <img src={pics[0]} alt="" className="size-full object-cover opacity-25" />}
+          <div aria-hidden className="absolute inset-x-0 -bottom-px h-14 bg-[length:100%_100%]" style={{ backgroundImage: wave }} />
+        </div>
+        <div className="relative mx-auto max-w-xl px-5 pb-4" style={{ marginTop: -Math.round(58 * k) }}>
+          <div className="flex justify-center"><Logo size={116} ring={T.accent} /></div>
+          {title('mt-4 text-[40px] font-extrabold leading-none tracking-[-0.025em] sm:text-6xl')}
+          {tagline && <p className="mx-auto mt-2.5 max-w-[34ch] text-balance text-[15px]" style={{ color: 'var(--mu)' }}>{tagline}</p>}
+          {facts(true)}
+        </div>
+      </header>
+    );
+  }
+  if (look === 'kesar') {
+    const pics = headerPhotos(data, 3);
+    return (
+      <header className="mx-auto max-w-2xl px-4 pb-3 pt-7 text-center">
+        <div className="rounded-[24px] p-6 sm:p-8" style={{ background: T.surface, border: `1.5px solid ${T.accent}` }}>
+          <div className="flex justify-center"><Logo size={108} ring={T.accent} /></div>
+          {title('mt-4 text-[46px] font-bold leading-[.95] sm:text-6xl')}
+          <div className="my-3 flex items-center justify-center gap-2.5" aria-hidden>
+            <span className="h-px w-12" style={{ background: T.accent }} />
+            <span className="text-[10px]" style={{ color: T.primary }}>◆</span>
+            <span className="h-px w-12" style={{ background: T.accent }} />
+          </div>
+          {tagline && <p className="mx-auto max-w-[34ch] text-balance text-[15px]" style={{ color: 'var(--mu)' }}>{tagline}</p>}
+          {pics.length > 0 && (
+            <div className="mt-4 flex justify-center gap-2.5">
+              {pics.map((p) => <img key={p} src={p} alt="" className="size-12 rounded-full object-cover" style={{ border: `2px solid ${T.accent}` }} />)}
+            </div>
+          )}
+          {facts(true)}
+        </div>
+      </header>
+    );
+  }
+  if (look === 'mint') {
+    const pics = headerPhotos(data, 2);
+    return (
+      <header className="mx-auto max-w-2xl px-4 pb-3 pt-6 text-center">
+        <div className="rounded-[26px] p-3.5 sm:p-4" style={{ background: T.surface, border: '1px solid var(--line)' }}>
+          <div className="relative">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="h-[130px] overflow-hidden rounded-[18px] sm:h-[170px]" style={{ background: 'var(--soft)' }}>{pics[0] && <img src={pics[0]} alt="" className="size-full object-cover" />}</div>
+              <div className="h-[130px] overflow-hidden rounded-[18px] sm:h-[170px]" style={{ background: 'var(--soft)' }}>{(pics[1] || pics[0]) && <img src={pics[1] || pics[0]} alt="" className="size-full object-cover" />}</div>
+            </div>
+            <div className="relative flex justify-center" style={{ marginTop: -Math.round(44 * k) }}><Logo size={96} ring={T.accent} /></div>
+          </div>
+          <div className="px-2 pb-2">
+            {title('mt-3 text-[38px] font-extrabold leading-none tracking-[-0.03em] sm:text-5xl')}
+            {tagline && <p className="mx-auto mt-2 max-w-[34ch] text-balance text-[14.5px]" style={{ color: 'var(--mu)' }}>{tagline}</p>}
+            {facts(true)}
+          </div>
         </div>
       </header>
     );

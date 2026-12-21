@@ -16,7 +16,7 @@ export default function OG() {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1.02, letterSpacing: -2, maxWidth: 760 }}>Your menu, on every table, in a minute.</div>
-            <div style={{ marginTop: 26, fontSize: 30, color: 'rgba(255,255,255,.72)', maxWidth: 760 }}>Snap your paper menu · 14 ready-made designs · table ordering · live kitchen screen</div>
+            <div style={{ marginTop: 26, fontSize: 30, color: 'rgba(255,255,255,.72)', maxWidth: 760 }}>Snap your paper menu · 18 ready-made designs · 5 QR standees · 100% free</div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center' }}>

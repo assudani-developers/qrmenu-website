@@ -15,7 +15,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, view
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: 'ScanPlate: digital QR menu, table ordering & kitchen screen for restaurants', template: '%s · ScanPlate' },
-  description: 'Photograph your paper menu and go live in a minute. Beautiful QR menus in 14 ready-made designs, table ordering, waiter calls and a live kitchen screen for Indian restaurants, cafés and dhabas. Free for every restaurant.',
+  description: 'Photograph your paper menu and go live in a minute. Beautiful QR menus in 18 ready-made designs, table ordering, waiter calls and a live kitchen screen for Indian restaurants, cafés and dhabas. Free for every restaurant.',
   applicationName: 'ScanPlate',
   keywords: ['QR menu', 'digital menu', 'QR code menu for restaurant', 'restaurant QR ordering', 'contactless menu India', 'table ordering app', 'KOT kitchen screen', 'menu card QR', 'cafe QR menu', 'restaurant menu app'],
   alternates: { canonical: '/' },

@@ -13,14 +13,15 @@ export const metadata: Metadata = {
   alternates: { canonical: '/designs' },
 };
 
-/** The cheapest plan that includes a design, e.g. "Starter". */
+/** The cheapest plan that includes a design, e.g. "Free" when all plans are free. */
 function planFor(c: Catalog, key: 'templates' | 'qrThemes', id: string) {
+  if (c.plans.every((x) => x.price === 0)) return { name: 'Free', top: false };
   const p = [...c.plans].sort((a, b) => a.price - b.price).find((x) => (x.features[key] || []).includes(id));
   return p ? { name: p.name, top: p.id === [...c.plans].sort((a, b) => b.price - a.price)[0].id } : null;
 }
 
 const Tag = ({ p }: { p: { name: string; top: boolean } | null }) =>
-  p ? <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-extrabold ${p.top ? 'haldi' : 'bg-white text-muted shadow-sm'}`}>{p.top ? `${p.name} only` : `From ${p.name}`}</span> : null;
+  p ? <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-extrabold ${p.top ? 'haldi' : p.name === 'Free' ? 'bg-emerald-50 text-emerald-700' : 'bg-white text-muted shadow-sm'}`}>{p.name === 'Free' ? 'Free' : p.top ? `${p.name} only` : `From ${p.name}`}</span> : null;
 
 export default async function Designs() {
   const c = await fetchCatalog();
