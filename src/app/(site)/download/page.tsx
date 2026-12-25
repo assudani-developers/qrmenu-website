@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Smartphone, Globe, Share, SquarePlus, BellRing, ArrowRight } from 'lucide-react';
-import { PLAY_STORE_URL } from '@/lib/api';
+import { PLAY_STORE_URL, fetchCatalog } from '@/lib/api';
 import OpenOnPhone from '@/components/OpenOnPhone';
 
 export const metadata = { title: 'Get the app', description: 'Use ScanPlate on Android, iPhone, iPad or any laptop browser. Install it on your iPhone home screen in two taps.', alternates: { canonical: '/download' } };
@@ -12,11 +12,12 @@ const iphone = [
   [BellRing, 'Switch on order alerts', 'Profile → Order alerts on this device.'],
 ] as const;
 
-export default function Download() {
+export default async function Download() {
+  const closed = (await fetchCatalog())?.signupsOpen === false;
   return (
     <main className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
       <h1 className="max-w-2xl font-display text-5xl font-extrabold leading-[1] sm:text-6xl">Run your restaurant from any phone</h1>
-      <p className="mt-5 max-w-xl text-lg text-muted">Same app, same account on Android, iPhone, iPad and laptop. Sign up, photograph your menu and your QR is ready.</p>
+      <p className="mt-5 max-w-xl text-lg text-muted">Same app, same account on Android, iPhone, iPad and laptop. {closed ? <>Our team creates your login: <Link href="/contact" className="font-bold text-ink underline">request access</Link>, then sign in here.</> : 'Sign up, photograph your menu and your QR is ready.'}</p>
 
       <div className="mt-12 grid gap-5 lg:grid-cols-[1fr_1.25fr]">
         <section className="card flex flex-col p-7 sm:p-8">

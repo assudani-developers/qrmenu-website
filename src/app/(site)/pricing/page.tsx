@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Check, ShieldCheck } from 'lucide-react';
 import LeadForm from '@/components/LeadForm';
+import { fetchCatalog } from '@/lib/api';
 
 export const metadata = { title: 'Pricing', description: 'ScanPlate is free. Every feature for every restaurant: QR menu, table ordering, kitchen screen, reports and more. No card, no payment.', alternates: { canonical: '/pricing' } };
 
@@ -11,7 +12,8 @@ const features = [
   'Timed menu sections and stock tracking', 'Guest feedback and Google review link', 'No “Powered by” branding',
 ];
 
-export default function Pricing() {
+export default async function Pricing() {
+  const closed = (await fetchCatalog())?.signupsOpen === false;
   return (
     <main className="mx-auto max-w-3xl px-5 py-16">
       <h1 className="text-center font-display text-5xl font-extrabold">Pricing</h1>
@@ -28,7 +30,7 @@ export default function Pricing() {
             <li key={f} className="flex items-start gap-2.5 text-sm font-semibold"><Check size={16} className="mt-0.5 shrink-0 text-lux" /><span>{f}</span></li>
           ))}
         </ul>
-        <Link href="/download" className="haldi block rounded-2xl py-3.5 text-center font-extrabold shadow-[0_14px_30px_-10px_rgba(245,181,10,.7)] transition-transform hover:-translate-y-0.5">Get ScanPlate free</Link>
+        <Link href={closed ? '/contact' : '/download'} className="haldi block rounded-2xl py-3.5 text-center font-extrabold shadow-[0_14px_30px_-10px_rgba(245,181,10,.7)] transition-transform hover:-translate-y-0.5">{closed ? 'Request access' : 'Get ScanPlate free'}</Link>
         <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-white/55"><ShieldCheck size={13} />No in-app purchases. Nothing to pay.</p>
       </div>
       <div className="mx-auto mt-16 max-w-xl"><LeadForm title="Questions? Talk to us" /></div>

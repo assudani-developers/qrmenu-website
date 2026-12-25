@@ -11,7 +11,8 @@ export type Template = {
   look?: string; // premium designs: 'rajwada' | 'poster' | 'gulabi' | 'mogra' (see Looks.tsx)
 };
 export type Social = { instagram?: string; facebook?: string; whatsapp?: string; website?: string; maps?: string };
-export type Store = { open: boolean; prepMinutes: number; wifiName: string; wifiPassword: string };
+export type Store = { open: boolean; prepMinutes: number; wifiName: string; wifiPassword: string; pickup?: boolean; delivery?: boolean; deliveryFee?: number; freeDeliveryAbove?: number; minOrder?: number; deliveryArea?: string };
+export type OrderType = 'dine_in' | 'takeaway' | 'delivery';
 export type MenuData = {
   restaurant: {
     id: string; slug: string; shortId: string; name: string; tagline: string; city?: string; phone?: string; cuisine?: string; address?: string;

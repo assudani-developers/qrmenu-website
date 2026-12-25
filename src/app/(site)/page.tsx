@@ -112,7 +112,7 @@ export default async function Home() {
       <section id="pricing" className="mx-auto max-w-6xl px-5 py-14">
         <h2 className="text-center font-display text-4xl font-extrabold sm:text-5xl">Free. Every feature.</h2>
         <p className="mb-8 mt-3 text-center text-muted">Unlimited dishes, unlimited scans, table ordering, kitchen screen and reports. No card, no payment.</p>
-        <div className="text-center"><Link href="/download" className="haldi inline-block rounded-2xl px-8 py-3.5 font-extrabold">Get ScanPlate free</Link></div>
+        <div className="text-center"><Link href={c?.signupsOpen === false ? '/contact' : '/download'} className="haldi inline-block rounded-2xl px-8 py-3.5 font-extrabold">{c?.signupsOpen === false ? 'Request access' : 'Get ScanPlate free'}</Link></div>
       </section>
     </main>
   );

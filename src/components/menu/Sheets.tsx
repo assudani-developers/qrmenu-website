@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { io } from 'socket.io-client';
-import { Minus, Plus, Check, Star, BellRing, Receipt, GlassWater, Sparkles, CalendarDays, ChefHat, CookingPot, BellDot, UtensilsCrossed } from 'lucide-react';
+import { Minus, Plus, Check, Star, BellRing, Receipt, GlassWater, Sparkles, CalendarDays, ChefHat, CookingPot, BellDot, UtensilsCrossed, Bike, ShoppingBag, Phone, IndianRupee } from 'lucide-react';
 import { API } from '@/lib/api';
-import { Addon, BADGE, CartLine, DIET, Dish, MenuData, Variant, inr, onColor, photos, unitPrice } from './types';
+import { Addon, BADGE, CartLine, DIET, Dish, MenuData, OrderType, Variant, inr, onColor, photos, unitPrice } from './types';
 
 const btn = 'inline-flex items-center justify-center gap-2 rounded-[calc(var(--r)*.8)] px-5 py-3.5 font-extrabold transition-transform active:scale-[.97] disabled:opacity-50';
 const primaryBtn = { background: 'var(--p)', color: 'var(--onp)' } as const;
@@ -157,21 +157,43 @@ export function TablePicker({ tables, value, onChange }: { tables: string[]; val
   );
 }
 
-export function Checkout({ cart, data, table, inc, dec, onPlaced, onTable }: { cart: CartLine[]; data: MenuData; table: string; inc: (k: string) => void; dec: (k: string) => void; onPlaced: (o: { id: string; trackKey: string; token: number }) => void; onTable: (t: string) => void }) {
+const MODE: Record<OrderType, { label: string; icon: any; hint: string }> = {
+  dine_in: { label: 'At my table', icon: UtensilsCrossed, hint: 'Pay at the table after your meal.' },
+  takeaway: { label: 'Pickup', icon: ShoppingBag, hint: 'Collect it from the restaurant when it is ready.' },
+  delivery: { label: 'Delivery', icon: Bike, hint: 'Brought to your door.' },
+};
+const mobileOk = (p: string) => /^[6-9]\d{9}$/.test(p.replace(/\D/g, '').slice(-10));
+
+export function Checkout({ modes, cart, data, table, inc, dec, onPlaced, onTable }: { modes: OrderType[]; cart: CartLine[]; data: MenuData; table: string; inc: (k: string) => void; dec: (k: string) => void; onPlaced: (o: { id: string; trackKey: string; token: number }) => void; onTable: (t: string) => void }) {
   const r = data.restaurant;
   const [t, setT] = useState(table || '');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [mode, setMode] = useState<OrderType>(modes[0]);
+  const type = modes.includes(mode) ? mode : modes[0]; // the owner may switch delivery off while this is open
+  const away = type !== 'dine_in';
+  // returning guests do not type their details again (kept on this phone only)
+  const [me] = useState<{ name?: string; phone?: string; address?: string }>(() => { try { return JSON.parse(localStorage.getItem('qrm_me') || '{}') || {}; } catch { return {}; } });
+  const [name, setName] = useState(me.name || '');
+  const [phone, setPhone] = useState(me.phone || '');
+  const [address, setAddress] = useState(me.address || '');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const sub = cart.reduce((n, l) => n + unitPrice(l.dish, l.variant, l.addons) * l.qty, 0);
   const tax = Math.round((sub * (r.taxPercent || 0)) / 100);
-  const idem = useRef(typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()));
+  const st = r.store;
+  const fee = type === 'delivery' && st?.deliveryFee && !(st.freeDeliveryAbove && sub >= st.freeDeliveryAbove) ? st.deliveryFee : 0;
+  const total = sub + tax + fee;
+  const short = away && st?.minOrder ? Math.max(0, st.minOrder - sub) : 0;
+  const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+  const idem = useRef(newKey());
 
   async function place() {
     setErr('');
-    if (!t.trim()) return setErr('Tell us your table so the food reaches you');
+    if (!away && !t.trim()) return setErr('Tell us your table so the food reaches you');
+    if (away && !name.trim()) return setErr('Please add your name');
+    if (away && !mobileOk(phone)) return setErr('Please add your 10-digit mobile number so the restaurant can reach you');
+    if (type === 'delivery' && address.trim().length < 8) return setErr('Please add your full address');
+    if (short > 0) return setErr(`Add ${inr(short)} more to reach the minimum order`);
     if (phone && !/^\+?[0-9 ]{10,15}$/.test(phone)) return setErr('Enter a valid mobile number or leave it empty');
     setBusy(true);
     let gid = '';
@@ -185,22 +207,36 @@ export function Checkout({ cart, data, table, inc, dec, onPlaced, onTable }: { c
     try {
       const res = await fetch(`${API}/api/orders`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': idem.current },
-        body: JSON.stringify({ slug: r.shortId, table: t, name, phone, notes, guestId: gid, items: cart.map((l) => ({ dishId: l.dish.id, variantId: l.variant?.id, addonIds: l.addons.map((x) => x.id), qty: l.qty })) }),
+        body: JSON.stringify({ slug: r.shortId, orderType: type, table: away ? undefined : t, address: type === 'delivery' ? address : undefined, name, phone, notes, guestId: gid, items: cart.map((l) => ({ dishId: l.dish.id, variantId: l.variant?.id, addonIds: l.addons.map((x) => x.id), qty: l.qty })) }),
       });
       const j = await res.json();
       if (!res.ok || !j.success) throw new Error(j.message || 'Could not place the order');
       try { localStorage.setItem(`qrm_order_${r.shortId}`, JSON.stringify({ id: j.order.id, key: j.order.trackKey, token: j.order.token })); } catch (_) {}
-      onTable(t);
+      try { localStorage.setItem('qrm_me', JSON.stringify({ name, phone, address })); } catch (_) {}
+      if (!away) onTable(t);
       onPlaced(j.order);
     } catch (e: any) {
       setErr(e.message);
+      // the server remembers a refusal under this key: a corrected order must go out under a new one
+      if (!(e instanceof TypeError)) idem.current = newKey();
     } finally { setBusy(false); }
   }
 
   return (
     <div className="px-6 pt-2">
       <h2 className="text-[26px] font-bold" style={{ fontFamily: 'var(--hf)' }}>Your order</h2>
-      <p className="text-sm" style={{ color: 'var(--mu)' }}>Pay at the table after your meal.</p>
+      <p className="text-sm" style={{ color: 'var(--mu)' }}>{MODE[type].hint}</p>
+      {modes.length > 1 && (
+        <div role="radiogroup" aria-label="How would you like it?" className="mt-4 grid gap-2" style={{ gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))` }}>
+          {modes.map((m) => {
+            const I = MODE[m].icon;
+            return (
+              <button key={m} role="radio" aria-checked={type === m} onClick={() => { setMode(m); setErr(''); }} className="flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-[13px] font-extrabold transition-transform active:scale-95"
+                style={type === m ? { background: 'var(--p)', color: 'var(--onp)' } : { background: 'var(--soft)', border: '1px solid var(--line)' }}><I size={19} />{MODE[m].label}</button>
+            );
+          })}
+        </div>
+      )}
       <div className="mt-4 divide-y" style={{ borderColor: 'var(--line)' }}>
         {cart.map((l) => (
           <div key={l.key} className="flex items-center gap-3 py-3" style={{ borderColor: 'var(--line)' }}>
@@ -219,20 +255,28 @@ export function Checkout({ cart, data, table, inc, dec, onPlaced, onTable }: { c
         ))}
       </div>
       <div className="mt-4 space-y-3">
-        <TablePicker tables={r.tables || []} value={t} onChange={setT} />
+        {!away && <TablePicker tables={r.tables || []} value={t} onChange={setT} />}
         <div className="grid grid-cols-2 gap-3">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={field} style={fieldStyle} />
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="Mobile (optional)" className={field} style={fieldStyle} />
+          <input value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} placeholder="Your name" className={field} style={fieldStyle} />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder={away ? 'Mobile number' : 'Mobile (optional)'} className={field} style={fieldStyle} />
         </div>
+        {type === 'delivery' && (
+          <div>
+            <textarea value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" aria-label="Delivery address" placeholder="House / flat, street, landmark" rows={2} className={field} style={fieldStyle} />
+            {st?.deliveryArea && <p className="mt-1.5 text-xs font-semibold" style={{ color: 'var(--mu)' }}>Delivers to {st.deliveryArea}</p>}
+          </div>
+        )}
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Cooking notes (less spicy, no onion…)" rows={2} className={field} style={fieldStyle} />
       </div>
       <div className="mt-5 space-y-1.5 rounded-2xl p-4 text-sm" style={{ background: 'var(--soft)' }}>
         <div className="flex justify-between"><span style={{ color: 'var(--mu)' }}>Items</span><b>{inr(sub)}</b></div>
         {tax > 0 && <div className="flex justify-between"><span style={{ color: 'var(--mu)' }}>Taxes ({r.taxPercent}%)</span><b>{inr(tax)}</b></div>}
-        <div className="flex justify-between pt-1.5 text-base"><b>To pay</b><b>{inr(sub + tax)}</b></div>
+        {type === 'delivery' && !!st?.deliveryFee && <div className="flex justify-between"><span style={{ color: 'var(--mu)' }}>Delivery{fee && st.freeDeliveryAbove ? ` (free above ${inr(st.freeDeliveryAbove)})` : ''}</span><b>{fee ? inr(fee) : 'Free'}</b></div>}
+        <div className="flex justify-between pt-1.5 text-base"><b>To pay</b><b>{inr(total)}</b></div>
+        {short > 0 && <p className="pt-1 text-xs font-bold" style={{ color: 'var(--p)' }}>Add {inr(short)} more to reach the minimum order of {inr(st!.minOrder!)}.</p>}
       </div>
       {err && <p role="alert" className="mt-3 text-sm font-bold text-red-500">{err}</p>}
-      <button onClick={place} disabled={busy} className={`${btn} mt-4 w-full text-base`} style={primaryBtn}>{busy ? 'Sending to kitchen…' : `Place order · ${inr(sub + tax)}`}</button>
+      <button onClick={place} disabled={busy} className={`${btn} mt-4 w-full text-base`} style={primaryBtn}>{busy ? 'Sending to kitchen…' : `Place order · ${inr(total)}`}</button>
     </div>
   );
 }
@@ -268,12 +312,17 @@ export function Tracker({ o, onRate, canRate }: { o: any; onRate: () => void; ca
   const isServed = idx === 3 || o.status === 'served';
   const isPaid = o.payment?.status === 'paid' || o.paymentStatus === 'paid';
   const payMethod = (o.payment?.method || 'UPI').toUpperCase();
+  const type: OrderType = o.orderType || 'dine_in';
+  const away = type !== 'dine_in';
+  const last = type === 'delivery' ? 'Delivered' : type === 'takeaway' ? 'Collected' : 'Served';
+  const readyText = type === 'delivery' ? 'On the way to you' : type === 'takeaway' ? 'Ready to collect' : 'Your food is ready';
+  const upi = away && !isPaid && !cancelled && o.upiId && o.totalAmount ? `upi://pay?${new URLSearchParams({ pa: o.upiId, pn: o.restaurantName || '', am: Number(o.totalAmount).toFixed(2), cu: 'INR', tn: `Order ${o.token}` }).toString().replace(/\+/g, '%20')}` : '';
 
   return (
     <div className="px-6 pt-2">
       <p className="text-sm font-bold" style={{ color: 'var(--mu)' }}>Order #{o.token}{o.tableNumber ? ` · ${o.tableNumber}` : ''}</p>
       <h2 className="text-[28px] font-bold" style={{ fontFamily: 'var(--hf)' }}>
-        {cancelled ? 'Order cancelled' : isServed ? 'Your Dining Receipt' : idx === 2 ? 'Your food is ready' : idx === 1 ? 'Being cooked now' : 'Kitchen has your order'}
+        {cancelled ? 'Order cancelled' : isServed ? (away ? 'Your receipt' : 'Your Dining Receipt') : idx === 2 ? readyText : idx === 1 ? 'Being cooked now' : 'Kitchen has your order'}
       </h2>
       {!cancelled && (
         <div className="relative mt-7 flex justify-between">
@@ -285,7 +334,7 @@ export function Tracker({ o, onRate, canRate }: { o: any; onRate: () => void; ca
                 style={{ background: i <= idx ? 'var(--p)' : 'var(--soft)', color: i <= idx ? 'var(--onp)' : 'var(--mu)' }}>
                 {i < idx ? <Check size={18} /> : <s.icon size={18} />}
               </motion.div>
-              <span className="text-xs font-bold" style={{ color: i <= idx ? 'var(--tx)' : 'var(--mu)' }}>{s.label}</span>
+              <span className="text-xs font-bold" style={{ color: i <= idx ? 'var(--tx)' : 'var(--mu)' }}>{i === 3 ? last : i === 2 && type === 'delivery' ? 'On the way' : s.label}</span>
             </div>
           ))}
         </div>
@@ -296,7 +345,7 @@ export function Tracker({ o, onRate, canRate }: { o: any; onRate: () => void; ca
         <div className="relative mt-6 overflow-hidden rounded-2xl border p-5 shadow-sm" style={{ background: 'var(--soft)', borderColor: 'var(--line)' }}>
           <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--line)' }}>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground" style={{ color: 'var(--mu)' }}>Dining Receipt</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground" style={{ color: 'var(--mu)' }}>{away ? 'Receipt' : 'Dining Receipt'}</p>
               <p className="text-base font-extrabold">Bill #{o.token} · {o.tableNumber || 'Takeaway'}</p>
             </div>
             {isPaid ? (
@@ -305,7 +354,7 @@ export function Tracker({ o, onRate, canRate }: { o: any; onRate: () => void; ca
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500 bg-amber-500/10 px-3 py-1 text-xs font-black tracking-wide text-amber-600 dark:text-amber-400">
-                PENDING · PAY AT COUNTER
+                {type === 'delivery' ? 'PENDING · PAY ON DELIVERY' : 'PENDING · PAY AT COUNTER'}
               </span>
             )}
           </div>
@@ -326,6 +375,7 @@ export function Tracker({ o, onRate, canRate }: { o: any; onRate: () => void; ca
                 <span>{inr(o.billing.taxAmount)}</span>
               </div>
             )}
+            {o.billing?.deliveryFee > 0 && <div className="flex justify-between text-xs" style={{ color: 'var(--mu)' }}><span>Delivery</span><span>{inr(o.billing.deliveryFee)}</span></div>}
             <div className="flex justify-between text-base font-black">
               <span>Total Bill</span>
               <span>{inr(o.totalAmount || 0)}</span>
@@ -349,6 +399,19 @@ export function Tracker({ o, onRate, canRate }: { o: any; onRate: () => void; ca
         </div>
       )}
 
+      {away && !cancelled && !isServed && (
+        <div className="mt-4 space-y-2 text-sm">
+          {type === 'delivery' && o.deliveryAddress && <p style={{ color: 'var(--mu)' }}><b style={{ color: 'var(--tx)' }}>Delivering to:</b> {o.deliveryAddress}</p>}
+          {type === 'takeaway' && o.restaurantAddress && <p style={{ color: 'var(--mu)' }}><b style={{ color: 'var(--tx)' }}>Collect from:</b> {o.restaurantAddress}</p>}
+        </div>
+      )}
+      {upi && (
+        <div className="mt-4">
+          <a href={upi} className={`${btn} w-full`} style={primaryBtn}><IndianRupee size={18} />Pay {inr(o.totalAmount)} by UPI</a>
+          <p className="mt-1.5 text-center text-xs" style={{ color: 'var(--mu)' }}>Opens your UPI app. The restaurant confirms the payment. Or pay {type === 'delivery' ? 'on delivery' : 'when you collect'}.</p>
+        </div>
+      )}
+      {away && !isServed && o.restaurantPhone && <a href={`tel:${o.restaurantPhone}`} className={`${btn} mt-3 w-full`} style={{ background: 'var(--soft)', color: 'var(--tx)', border: '1px solid var(--line)' }}><Phone size={17} />Call the restaurant</a>}
       {canRate && idx >= 2 && <button onClick={onRate} className={`${btn} mt-4 w-full`} style={primaryBtn}><Star size={18} />Rate your meal</button>}
     </div>
   );

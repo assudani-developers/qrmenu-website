@@ -8,7 +8,7 @@ import { API } from '@/lib/api';
 import Sheet from './Sheet';
 import { Book, CallStaff, Checkout, DishSheet, PastOrdersSheet, Rate, Tracker, VegMark, useOrder } from './Sheets';
 import { Announcement, LookCard, LookHeader, OfferCard, PhoneText, isLook, isOfferSection } from './Looks';
-import { Addon, BADGE, CartLine, Dish, FONT, MenuData, Variant, alpha, inr, lum, onColor, photos } from './types';
+import { Addon, BADGE, CartLine, Dish, FONT, MenuData, OrderType, Variant, alpha, inr, lum, onColor, photos } from './types';
 
 type Modal = null | 'dish' | 'cart' | 'track' | 'call' | 'book' | 'rate' | 'past';
 const ease = [0.2, 0.8, 0.2, 1] as const;
@@ -19,6 +19,8 @@ export default function MenuClient({ code }: { code: string }) {
   const [table, setTableState] = useState(sp.get('t') || sp.get('table') || '');
   useEffect(() => { if (!table) try { setTableState(sessionStorage.getItem(`qrm_table_${code}`) || ''); } catch (_) {} }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
   const setTable = (t: string) => { setTableState(t); try { sessionStorage.setItem(`qrm_table_${code}`, t); } catch (_) {} };
+  // the shareable order link (?order=1): the guest is not in the restaurant, so no table and no call-waiter button
+  const directLink = sp.has('order') && !sp.get('t') && !sp.get('table');
   const [data, setData] = useState<MenuData | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'missing' | 'error'>('loading');
   const [q, setQ] = useState('');
@@ -111,6 +113,9 @@ export default function MenuClient({ code }: { code: string }) {
   const ordering = !!data.features.ordering;
   const st = r.store || { open: true, prepMinutes: 0, wifiName: '', wifiPassword: '' };
   const canOrder = ordering && st.open;
+  const away: OrderType[] = [...(st.delivery ? ['delivery' as const] : []), ...(st.pickup ? ['takeaway' as const] : [])];
+  const direct = directLink && ordering && away.length > 0;
+  const modes: OrderType[] = direct ? away : ['dine_in', ...away];
   const count = cart.reduce((n, l) => n + l.qty, 0);
   const total = cart.reduce((n, l) => n + ((l.variant ? l.variant.price : l.dish.offerPrice || l.dish.price) + l.addons.reduce((m, x) => m + x.price, 0)) * l.qty, 0);
   const qtyOf = (d: Dish) => cart.filter((l) => l.dish.id === d.id).reduce((n, l) => n + l.qty, 0);
@@ -163,6 +168,15 @@ export default function MenuClient({ code }: { code: string }) {
 
       <main className="mx-auto max-w-3xl px-4">
         {!st.open && ordering && <div className="mt-4 rounded-2xl p-4 text-sm font-bold" style={{ background: 'var(--soft)' }}>The kitchen is not taking orders right now. You can still browse the menu.</div>}
+        {direct && st.open && (
+          <div className="mt-4 flex items-center gap-3 rounded-2xl p-4 text-sm font-bold" style={{ background: 'var(--ps)' }}>
+            <ShoppingBag size={20} className="shrink-0" style={{ color: 'var(--p)' }} />
+            <span>Order online · {away.map((m) => (m === 'delivery' ? 'Home delivery' : 'Pickup')).join(' or ')}{st.prepMinutes ? ` · ready in about ${st.prepMinutes} min` : ''}
+              {(st.minOrder || (st.delivery && st.deliveryArea)) ? <span className="block text-xs font-semibold" style={{ color: 'var(--mu)' }}>{[st.minOrder ? `Minimum order ${inr(st.minOrder)}` : '', st.delivery && st.deliveryArea ? `Delivers to ${st.deliveryArea}` : ''].filter(Boolean).join(' · ')}</span> : null}
+            </span>
+          </div>
+        )}
+        {directLink && ordering && !away.length && <div className="mt-4 rounded-2xl p-4 text-sm font-bold" style={{ background: 'var(--soft)' }}>Pickup and delivery are not available right now. You can order at your table in the restaurant.</div>}
         {!sections.length && (
           <div className="py-20 text-center">
             <p className="text-lg font-bold">No dishes match</p>
@@ -195,7 +209,7 @@ export default function MenuClient({ code }: { code: string }) {
           </section>
         ))}
 
-        <Info data={data} table={table} onCall={() => setModal('call')} onBook={() => setModal('book')} onRate={() => setModal('rate')} />
+        <Info data={direct ? { ...data, features: { ...data.features, serviceCalls: false } } : data} table={table} onCall={() => setModal('call')} onBook={() => setModal('book')} onRate={() => setModal('rate')} />
         {!data.features.removeBranding && (
           <a href={r.brand.url} target="_blank" rel="noopener" className="mt-10 flex items-center justify-center gap-2 text-xs font-bold" style={{ color: 'var(--mu)' }}>
             <span className="grid size-5 place-items-center rounded-md text-[10px] font-black" style={{ background: '#f5b50a', color: '#22152e' }}>Q</span>
@@ -216,7 +230,7 @@ export default function MenuClient({ code }: { code: string }) {
                 <ChevronRight size={16} />
               </motion.button>
             )}
-            {data.features.serviceCalls && !count && (
+            {data.features.serviceCalls && !direct && !count && (
               <motion.button key="call" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} onClick={() => setModal('call')} aria-label="Call staff"
                 className="pointer-events-auto absolute bottom-[max(16px,env(safe-area-inset-bottom))] right-4 grid size-14 place-items-center rounded-full shadow-2xl" style={{ background: 'var(--p)', color: 'var(--onp)' }}>
                 <BellRing size={22} />
@@ -247,7 +261,7 @@ export default function MenuClient({ code }: { code: string }) {
         {dish && <DishSheet key={dish.id} d={dish} canOrder={canOrder && sections.find((s) => s.name === dish.category)?.open !== false} onAdd={(v, a, n) => { add(dish, v, a, n); close(); }} />}
       </Sheet>
       <Sheet open={modal === 'cart'} onClose={close} label="Your order">
-        <Checkout cart={cart} data={data} table={table} onTable={setTable} inc={inc} dec={dec} onPlaced={() => { setCart([]); setBump((b) => b + 1); setModal('track'); }} />
+        <Checkout modes={modes} cart={cart} data={data} table={table} onTable={setTable} inc={inc} dec={dec} onPlaced={() => { setCart([]); setBump((b) => b + 1); setModal('track'); }} />
       </Sheet>
       <Sheet open={modal === 'track' && !!order} onClose={close} label="Order status">
         {order && <Tracker o={order} canRate={!!data.features.reviewInterceptor} onRate={() => setModal('rate')} />}

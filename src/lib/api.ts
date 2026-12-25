@@ -17,6 +17,7 @@ export type Plan = {
 export type Catalog = {
   trialDays: number;
   trialEnabled: boolean;
+  signupsOpen?: boolean;
   plans: Plan[];
   templates: { id: string; name: string; tier: string; blurb: string; primary: string; background: string; accent: string; dark: boolean }[];
   qrThemes: { id: string; name: string; tier: string }[];
